@@ -2,7 +2,6 @@
 
 ## Todo
 
-- Collection of the image sources, to fill `testdata/photos/CREDITS.md`.
 - Generate `flake.lock` (`nix flake lock`).
 - Tune the light mode and the bright variants against the real photos.
 - More outputs: Konsole, base16, Xresources.
@@ -13,9 +12,12 @@
 
 ### 2026-12-13
 
-- Small committed test images in `testdata/photos/` (256 px), made from
-  `img/` with `tools/shrink`. The synthetic images in `testdata/` stay.
+- Committed test images in `testdata/photos/` at about 300 KiB each, made
+  from `testdata/photos-large/` with `tools/shrink`. The synthetic images in
+  `testdata/` stay.
 - Golden tests over all 23 images. They pin the dark vivid palette.
+- Credits and the Pixabay Content License note in
+  `testdata/photos/CREDITS.md`.
 - Golden `C³` histogram weight and a Gaussian falloff, so a vivid patch beats
   a large muted area. Red no longer drifts to orange.
 - Lower base lightness and higher chroma. Red reads as red, not salmon.

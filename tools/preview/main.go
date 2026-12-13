@@ -25,7 +25,7 @@ var combos = []palette.Options{
 
 func main() {
 	var files []string
-	for _, g := range []string{"img/*", "testdata/*"} {
+	for _, g := range []string{"testdata/photos/*", "testdata/*"} {
 		m, _ := filepath.Glob(g)
 		files = append(files, m...)
 	}
