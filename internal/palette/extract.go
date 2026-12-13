@@ -1,0 +1,240 @@
+package palette
+
+import (
+	"image"
+	"image/color"
+	"math"
+	"runtime"
+	"sync"
+
+	col "github.com/dpoorc/tanabe/internal/color"
+)
+
+const (
+	bins          = 720
+	driftCap      = 15.0
+	falloffMax    = 60.0
+	seedChromaMin = 0.02
+)
+
+// Extract is the result of the image scan.
+type Extract struct {
+	// SeedH is the dominant hue in degrees. It is -1 when the image has too
+	// little chroma for the hue to be meaningful.
+	SeedH float64
+	// SeedL is the mean Oklab lightness, from 0 to 1.
+	SeedL float64
+	// SeedChroma is the mean Oklch chroma.
+	SeedChroma float64
+	// Drift is the applied hue drift per anchor, in degrees, in Anchors order.
+	Drift [6]float64
+	// Weight is the total claimed weight per anchor.
+	Weight [6]float64
+}
+
+type acc struct {
+	hist [bins]float64
+	sumL float64
+	sumW float64
+	n    float64
+}
+
+func (a *acc) add(r, g, b uint8) {
+	c := col.SRGBToOklch(col.RGB{R: r, G: g, B: b})
+	bin := int(c.H / 360 * bins)
+	if bin < 0 {
+		bin = 0
+	}
+	if bin >= bins {
+		bin = bins - 1
+	}
+	a.hist[bin] += c.C
+	a.sumL += c.L
+	a.sumW += c.C
+	a.n++
+}
+
+// Analyze scans an image and returns the seed and the anchor drift. It reads
+// raw pixels for the common image types and falls back to At for the rest.
+func Analyze(img image.Image) Extract {
+	b := img.Bounds()
+	h := b.Dy()
+	workers := runtime.NumCPU()
+	if workers > h {
+		workers = h
+	}
+	if workers < 1 {
+		workers = 1
+	}
+	parts := make([]acc, workers)
+	var wg sync.WaitGroup
+	rows := (h + workers - 1) / workers
+	for i := 0; i < workers; i++ {
+		y0 := b.Min.Y + i*rows
+		y1 := y0 + rows
+		if y1 > b.Max.Y {
+			y1 = b.Max.Y
+		}
+		if y0 >= y1 {
+			continue
+		}
+		wg.Add(1)
+		go func(i, y0, y1 int) {
+			defer wg.Done()
+			scan(img, y0, y1, &parts[i])
+		}(i, y0, y1)
+	}
+	wg.Wait()
+
+	var total acc
+	for i := range parts {
+		for j := range total.hist {
+			total.hist[j] += parts[i].hist[j]
+		}
+		total.sumL += parts[i].sumL
+		total.sumW += parts[i].sumW
+		total.n += parts[i].n
+	}
+	var ex Extract
+	if total.n == 0 {
+		ex.SeedH = -1
+		return ex
+	}
+	ex.SeedL = total.sumL / total.n
+	ex.SeedChroma = total.sumW / total.n
+
+	var sc, ss float64
+	for j, w := range total.hist {
+		if w == 0 {
+			continue
+		}
+		rad := ((float64(j) + 0.5) / bins * 360) * math.Pi / 180
+		sc += w * math.Cos(rad)
+		ss += w * math.Sin(rad)
+	}
+	ex.SeedH = math.Atan2(ss, sc) * 180 / math.Pi
+	if ex.SeedH < 0 {
+		ex.SeedH += 360
+	}
+	if ex.SeedChroma < seedChromaMin {
+		ex.SeedH = -1
+	}
+
+	var ccos, csin, cw [6]float64
+	for j, w := range total.hist {
+		if w == 0 {
+			continue
+		}
+		hue := (float64(j) + 0.5) / bins * 360
+		ai, d := nearestAnchor(hue)
+		f := 1 - d/falloffMax
+		if f <= 0 {
+			continue
+		}
+		wf := w * f
+		rad := hue * math.Pi / 180
+		ccos[ai] += wf * math.Cos(rad)
+		csin[ai] += wf * math.Sin(rad)
+		cw[ai] += wf
+	}
+	for i := 0; i < 6; i++ {
+		ex.Weight[i] = cw[i]
+		if cw[i] == 0 {
+			continue
+		}
+		mh := math.Atan2(csin[i], ccos[i]) * 180 / math.Pi
+		ex.Drift[i] = clampFloat(angSigned(mh, Anchors[i].Hue), -driftCap, driftCap)
+	}
+	return ex
+}
+
+func scan(img image.Image, y0, y1 int, a *acc) {
+	b := img.Bounds()
+	switch m := img.(type) {
+	case *image.RGBA:
+		for y := y0; y < y1; y++ {
+			row := m.Pix[(y-m.Rect.Min.Y)*m.Stride:]
+			for x := b.Min.X; x < b.Max.X; x++ {
+				i := (x - m.Rect.Min.X) * 4
+				r, g, bl, al := row[i], row[i+1], row[i+2], row[i+3]
+				if al == 0 {
+					continue
+				}
+				if al < 255 {
+					r = uint8(uint32(r) * 255 / uint32(al))
+					g = uint8(uint32(g) * 255 / uint32(al))
+					bl = uint8(uint32(bl) * 255 / uint32(al))
+				}
+				a.add(r, g, bl)
+			}
+		}
+	case *image.NRGBA:
+		for y := y0; y < y1; y++ {
+			row := m.Pix[(y-m.Rect.Min.Y)*m.Stride:]
+			for x := b.Min.X; x < b.Max.X; x++ {
+				i := (x - m.Rect.Min.X) * 4
+				if row[i+3] == 0 {
+					continue
+				}
+				a.add(row[i], row[i+1], row[i+2])
+			}
+		}
+	case *image.YCbCr:
+		for y := y0; y < y1; y++ {
+			for x := b.Min.X; x < b.Max.X; x++ {
+				r, g, bl := color.YCbCrToRGB(m.Y[m.YOffset(x, y)], m.Cb[m.COffset(x, y)], m.Cr[m.COffset(x, y)])
+				a.add(r, g, bl)
+			}
+		}
+	default:
+		for y := y0; y < y1; y++ {
+			for x := b.Min.X; x < b.Max.X; x++ {
+				r, g, bl, al := img.At(x, y).RGBA()
+				if al == 0 {
+					continue
+				}
+				a.add(uint8(r>>8), uint8(g>>8), uint8(bl>>8))
+			}
+		}
+	}
+}
+
+func nearestAnchor(hue float64) (int, float64) {
+	best, bd := 0, math.MaxFloat64
+	for i, a := range Anchors {
+		d := angDist(hue, a.Hue)
+		if d < bd {
+			bd, best = d, i
+		}
+	}
+	return best, bd
+}
+
+func angDist(a, b float64) float64 {
+	d := math.Abs(a - b)
+	if d > 180 {
+		d = 360 - d
+	}
+	return d
+}
+
+func angSigned(a, b float64) float64 {
+	d := a - b
+	for d > 180 {
+		d -= 360
+	}
+	for d < -180 {
+		d += 360
+	}
+	return d
+}
+
+func clampFloat(v, lo, hi float64) float64 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}

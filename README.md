@@ -20,9 +20,28 @@ matugen, wallust, and the rest of the existing palette-generators - that I looke
 
 ## How
 
+Tanabe scans the image and builds a chroma-weighted hue histogram in Oklch.
+For each of the six chromatic ANSI anchors it asks one question: which image
+hues sit near this anchor, and how far do they pull it? The pull is capped, so
+red stays red. The background and foreground come from the image lightness,
+and every color meets a contrast floor.
+
 
 
 ## Install
+
+From source:
+
+    go install github.com/dpoorc/tanabe@latest
+
+With Nix:
+
+    nix build
+
+Usage:
+
+    tanabe <image> [--mode dark|light] [--style vivid|tinted]
+                  [--format json|kitty] [--output <file>]
 
 
 
