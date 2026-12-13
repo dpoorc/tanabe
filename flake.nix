@@ -23,6 +23,11 @@
             "-s"
             "-w"
           ];
+          meta = {
+            description = "A semantic terminal palette from an image";
+            license = pkgs.lib.licenses.agpl3Only;
+            mainProgram = "tanabe";
+          };
         };
         default = tanabe;
       });

@@ -89,4 +89,8 @@ white
 color7  #dddddd
 color15 #ffffff
 ```
-```
+
+## License
+
+AGPL-3.0-only. See `LICENSE`. The test images keep their own license; see
+`testdata/photos/CREDITS.md`.
