@@ -13,7 +13,7 @@ import (
 const (
 	bins          = 720
 	driftCap      = 15.0
-	falloffMax    = 60.0
+	falloffSigma  = 10.0
 	seedChromaMin = 0.02
 )
 
@@ -35,7 +35,7 @@ type Extract struct {
 type acc struct {
 	hist [bins]float64
 	sumL float64
-	sumW float64
+	sumC float64
 	n    float64
 }
 
@@ -48,9 +48,11 @@ func (a *acc) add(r, g, b uint8) {
 	if bin >= bins {
 		bin = bins - 1
 	}
-	a.hist[bin] += c.C
+	// Weight by the cube of the chroma, so a vivid patch outweighs a
+	// large muted area of the same hue family.
+	a.hist[bin] += c.C * c.C * c.C
 	a.sumL += c.L
-	a.sumW += c.C
+	a.sumC += c.C
 	a.n++
 }
 
@@ -92,7 +94,7 @@ func Analyze(img image.Image) Extract {
 			total.hist[j] += parts[i].hist[j]
 		}
 		total.sumL += parts[i].sumL
-		total.sumW += parts[i].sumW
+		total.sumC += parts[i].sumC
 		total.n += parts[i].n
 	}
 	var ex Extract
@@ -101,7 +103,7 @@ func Analyze(img image.Image) Extract {
 		return ex
 	}
 	ex.SeedL = total.sumL / total.n
-	ex.SeedChroma = total.sumW / total.n
+	ex.SeedChroma = total.sumC / total.n
 
 	var sc, ss float64
 	for j, w := range total.hist {
@@ -127,11 +129,9 @@ func Analyze(img image.Image) Extract {
 		}
 		hue := (float64(j) + 0.5) / bins * 360
 		ai, d := nearestAnchor(hue)
-		f := 1 - d/falloffMax
-		if f <= 0 {
-			continue
-		}
-		wf := w * f
+		// A Gaussian falloff keeps the mean near the anchor. The old linear
+		// 60 degree falloff pulled red toward the orange skin and hair.
+		wf := w * math.Exp(-(d*d)/(2*falloffSigma*falloffSigma))
 		rad := hue * math.Pi / 180
 		ccos[ai] += wf * math.Cos(rad)
 		csin[ai] += wf * math.Sin(rad)

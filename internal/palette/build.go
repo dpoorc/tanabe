@@ -29,9 +29,9 @@ type styleParams struct {
 func styleFor(name string) styleParams {
 	switch name {
 	case "tinted":
-		return styleParams{chroma: 0.10, baseL: 0.58, brightStep: 0.10}
+		return styleParams{chroma: 0.13, baseL: 0.50, brightStep: 0.08}
 	default: // vivid
-		return styleParams{chroma: 0.19, baseL: 0.66, brightStep: 0.12}
+		return styleParams{chroma: 0.22, baseL: 0.55, brightStep: 0.10}
 	}
 }
 
@@ -61,7 +61,7 @@ func Build(ex Extract, opt Options) Palette {
 
 	var bgL, fgL, c0L, c8L, c15L, baseL float64
 	if dark {
-		bgL = clampFloat(0.13+0.10*l, 0.08, 0.24)
+		bgL = clampFloat(0.12+0.06*l, 0.08, 0.18)
 		fgL = clampFloat(0.90-0.04*l, 0.82, 0.94)
 		c0L = clampFloat(bgL-0.05, 0.02, 0.12)
 		c8L, c15L = 0.45, 0.98
