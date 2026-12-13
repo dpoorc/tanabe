@@ -1,11 +1,18 @@
-// Package render writes a palette as JSON or as a kitty include.
+// Package render writes a palette as JSON, a kitty include, or a PNG preview.
 package render
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"image"
+	stdcolor "image/color"
+	"image/draw"
+	"image/png"
 	"strings"
 
+	tcolor "github.com/dpoorc/tanabe/internal/color"
+	"github.com/dpoorc/tanabe/internal/imaging"
 	"github.com/dpoorc/tanabe/internal/palette"
 )
 
@@ -48,4 +55,42 @@ func Kitty(p palette.Palette) []byte {
 		fmt.Fprintf(&b, "color%d %s\n", i, p.Colors[i].Hex())
 	}
 	return []byte(b.String())
+}
+
+const (
+	panelHeight = 132
+	swatchGap   = 6
+)
+
+// PNG renders the source image with the palette overlaid as a bottom panel.
+// The panel background is the palette background, and the 16 colors fill two
+// rows of eight.
+func PNG(src image.Image, p palette.Palette, maxWidth int) ([]byte, error) {
+	img := imaging.BoxScale(src, maxWidth)
+	w := img.Bounds().Dx()
+	h := img.Bounds().Dy()
+	out := image.NewRGBA(image.Rect(0, 0, w, h+panelHeight))
+
+	draw.Draw(out, image.Rect(0, 0, w, h), img, image.Point{}, draw.Src)
+	draw.Draw(out, image.Rect(0, h, w, h+panelHeight), image.NewUniform(rgba(p.Background)), image.Point{}, draw.Src)
+
+	cellW := w / 8
+	cellH := panelHeight / 2
+	for i := 0; i < 16; i++ {
+		col, row := i%8, i/8
+		x := col*cellW + swatchGap
+		y := h + row*cellH + swatchGap
+		r := image.Rect(x, y, x+cellW-2*swatchGap, y+cellH-2*swatchGap)
+		draw.Draw(out, r, image.NewUniform(rgba(p.Colors[i])), image.Point{}, draw.Src)
+	}
+
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, out); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func rgba(c tcolor.RGB) stdcolor.RGBA {
+	return stdcolor.RGBA{R: c.R, G: c.G, B: c.B, A: 255}
 }

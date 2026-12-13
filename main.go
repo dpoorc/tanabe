@@ -3,7 +3,7 @@
 // Usage:
 //
 //	tanabe <image> [--mode dark|light] [--style vivid|tinted]
-//	              [--format json|kitty] [--output <file>]
+//	              [--format json|kitty|png] [--output <file>]
 package main
 
 import (
@@ -30,7 +30,7 @@ func usage() {
 
   --mode   dark|light   (default dark)
   --style  vivid|tinted (default vivid)
-  --format json|kitty   (default json)
+  --format json|kitty|png (default json)
   --output <file>       (default stdout)
 `)
 }
@@ -111,6 +111,8 @@ func run(args []string) error {
 		data, err = render.JSON(p)
 	case "kitty":
 		data = render.Kitty(p)
+	case "png":
+		data, err = render.PNG(img, p, 1600)
 	default:
 		return fmt.Errorf("unknown format %q", format)
 	}

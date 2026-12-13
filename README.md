@@ -3,6 +3,12 @@
 A palette-generator that doesn't try to deceive you.
 Your terminal can use a bit of love.
 
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Go](https://img.shields.io/badge/go-1.24%2B-00ADD8.svg)](go.mod)
+[![CI](https://github.com/dpoorc/tanabe/actions/workflows/ci.yml/badge.svg)](https://github.com/dpoorc/tanabe/actions/workflows/ci.yml)
+
+![Four wallpapers with their generated palettes overlaid](docs/assets/hero.webp)
+
 ## What
 
 Same class of software that is [matugen](https://github.com/InioX/matugen) and [wallust](https://codeberg.org/explosion-mental/wallust):
@@ -25,7 +31,7 @@ For each of the six chromatic ANSI anchors it asks one question: which image
 hues sit near this anchor, and how far do they pull it? The pull is capped, so
 red stays red. The background and foreground come from the image lightness,
 and every color meets a contrast floor.
-
+On a black or grey image the six anchors stay canonical, so you get the classic vivid palette.
 
 
 ## Install
@@ -38,12 +44,45 @@ With Nix:
 
     nix build
 
-Usage:
+Or as a flake input:
 
-    tanabe <image> [--mode dark|light] [--style vivid|tinted]
-                  [--format json|kitty] [--output <file>]
+    inputs.tanabe.url = "github:dpoorc/tanabe";
 
+Then use `tanabe.packages.${system}.default` in your configuration.
 
+Prebuilt binaries for linux and macOS are on the [releases page](https://github.com/dpoorc/tanabe/releases).
+
+## Usage
+
+```fish
+tanabe <image> [--mode dark|light] [--style vivid|tinted]
+                  [--format json|kitty|png] [--output <file>]
+```
+
+`--mode` is `dark` or `light`, default `dark`. `--format` is `json`, `kitty`,
+or `png`, default `json`. Without `--output`, the result goes to stdout.
+
+Two styles, selected with `--style`:
+
+- `vivid` (default): high chroma, near-neutral background.
+- `tinted`: lower chroma, and a tinted background.
+
+Apply the palette to kitty:
+
+    tanabe wallpaper.jpg --format kitty --output ~/.config/kitty/material-you.conf
+
+Preview the palette on the image:
+
+    tanabe wallpaper.jpg --format png --output preview.png
+
+## Outputs
+
+- `json` (default): the machine interface. It has `background`, `foreground`,
+  `cursor`, and `colors`, an array of 16 lowercase `#rrggbb` strings in ANSI
+  order: black, red, green, yellow, blue, magenta, cyan, white, then the eight
+  bright variants.
+- `kitty`: a kitty include, one setting per line.
+- `png`: the source image with the palette overlaid as a panel.
 
 ## Related
 
@@ -53,44 +92,22 @@ Usage:
 [hellwal](https://github.com/danihek/hellwal)
 [lule](https://github.com/termworks/lule)
 [pywal16](https://github.com/eylles/pywal16)
+[dank16](https://duxlabs.dev/docs/dms/cli-dank16)
 
 ## The canonical set, just because
 
 ```
-black
-color0 #000000
-color8 #767676
+black           red             green           yellow         
+color0 #000000  color1 #cc0403  color2  #19cb00 color3  #cecb00
+color8 #767676  color9 #f2201f  color10 #23fd00 color11 #fffd00
 
-red
-color1 #cc0403
-color9 #f2201f
-
-green
-color2  #19cb00
-color10 #23fd00
-
-yellow
-color3  #cecb00
-color11 #fffd00
-
-blue
-color4  #0d73cc
-color12 #1a8fff
-
-magenta
-color5  #cb1ed1
-color13 #fd28ff
-
-cyan
-color6  #0dcdcd
-color14 #14ffff
-
-white
-color7  #dddddd
-color15 #ffffff
+blue            magenta         cyan            white          
+color4  #0d73cc color5  #cb1ed1 color6  #0dcdcd color7  #dddddd
+color12 #1a8fff color13 #fd28ff color14 #14ffff color15 #ffffff
 ```
 
 ## License
 
 AGPL-3.0-only. See `LICENSE`. The test images keep their own license; see
 `testdata/photos/CREDITS.md`.
+
