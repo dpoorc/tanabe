@@ -1,3 +1,12 @@
+<p align="right">
+  <a href="https://0rwx.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ai-w-dark.svg">
+      <img alt="AI:W, AI collaboration" src="docs/assets/ai-w-light.svg" width="84">
+    </picture>
+  </a>
+</p>
+
 # Tanabe
 
 A palette-generator that doesn't try to deceive you.
@@ -109,5 +118,6 @@ color12 #1a8fff color13 #fd28ff color14 #14ffff color15 #ffffff
 ## License
 
 AGPL-3.0-only. See `LICENSE`. The test images keep their own license; see
-`testdata/photos/CREDITS.md`.
+`testdata/photos/CREDITS.md`. The AI:W mark is from
+[0rwx.com](https://0rwx.com/), released into the public domain.
 

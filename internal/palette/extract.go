@@ -32,11 +32,16 @@ type Extract struct {
 	Weight [6]float64
 }
 
+// The scale used to keep the accumulation in fixed point integers. Integer
+// addition is associative, so the total does not depend on the worker count
+// or the merge order. Floating point would drift with the row partition.
+const weightScale = 1e9
+
 type acc struct {
-	hist [bins]float64
-	sumL float64
-	sumC float64
-	n    float64
+	hist [bins]int64
+	sumL int64
+	sumC int64
+	n    int64
 }
 
 func (a *acc) add(r, g, b uint8) {
@@ -50,9 +55,9 @@ func (a *acc) add(r, g, b uint8) {
 	}
 	// Weight by the cube of the chroma, so a vivid patch outweighs a
 	// large muted area of the same hue family.
-	a.hist[bin] += c.C * c.C * c.C
-	a.sumL += c.L
-	a.sumC += c.C
+	a.hist[bin] += int64(c.C * c.C * c.C * weightScale)
+	a.sumL += int64(c.L * 1e6)
+	a.sumC += int64(c.C * 1e6)
 	a.n++
 }
 
@@ -102,17 +107,18 @@ func Analyze(img image.Image) Extract {
 		ex.SeedH = -1
 		return ex
 	}
-	ex.SeedL = total.sumL / total.n
-	ex.SeedChroma = total.sumC / total.n
+	ex.SeedL = float64(total.sumL) / float64(total.n) / 1e6
+	ex.SeedChroma = float64(total.sumC) / float64(total.n) / 1e6
 
 	var sc, ss float64
 	for j, w := range total.hist {
 		if w == 0 {
 			continue
 		}
+		wf := float64(w)
 		rad := ((float64(j) + 0.5) / bins * 360) * math.Pi / 180
-		sc += w * math.Cos(rad)
-		ss += w * math.Sin(rad)
+		sc += wf * math.Cos(rad)
+		ss += wf * math.Sin(rad)
 	}
 	ex.SeedH = math.Atan2(ss, sc) * 180 / math.Pi
 	if ex.SeedH < 0 {
@@ -131,7 +137,7 @@ func Analyze(img image.Image) Extract {
 		ai, d := nearestAnchor(hue)
 		// A Gaussian falloff keeps the mean near the anchor. The old linear
 		// 60 degree falloff pulled red toward the orange skin and hair.
-		wf := w * math.Exp(-(d*d)/(2*falloffSigma*falloffSigma))
+		wf := float64(w) * math.Exp(-(d*d)/(2*falloffSigma*falloffSigma))
 		rad := hue * math.Pi / 180
 		ccos[ai] += wf * math.Cos(rad)
 		csin[ai] += wf * math.Sin(rad)
