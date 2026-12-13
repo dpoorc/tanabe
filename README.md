@@ -1,11 +1,3 @@
-<p align="right">
-  <a href="https://0rwx.com/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ai-w-dark.svg">
-      <img alt="AI:W, AI collaboration" src="docs/assets/ai-w-light.svg" width="84">
-    </picture>
-  </a>
-</p>
 
 # Tanabe
 
@@ -15,6 +7,15 @@ Your terminal can use a bit of love.
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/go-1.24%2B-00ADD8.svg)](go.mod)
 [![CI](https://github.com/dpoorc/tanabe/actions/workflows/ci.yml/badge.svg)](https://github.com/dpoorc/tanabe/actions/workflows/ci.yml)
+
+<p align="right">
+  <a href="https://0rwx.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/ai-w-dark.svg">
+      <img alt="AI:W, AI collaboration" src="docs/assets/ai-w-light.svg" width="48">
+    </picture>
+  </a>
+</p>
 
 ![Four wallpapers with their generated palettes overlaid](docs/assets/hero.webp)
 
