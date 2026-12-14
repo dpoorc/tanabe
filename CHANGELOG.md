@@ -1,10 +1,17 @@
-# Changelog
+## 0.2.1
 
-All notable changes to this project are in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
-follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+### Added
 
-## 0.2.0 - 2026-12-14
+- `--version`, which prints the build version.
+
+### Changed
+
+- The version comes from a `VERSION` file. The Nix package and the release
+  binaries inject it.
+- The release workflow checks the tag against `VERSION` and the changelog. It
+  builds the artifacts first and publishes one release.
+
+## 0.2.0
 
 ### Added
 
@@ -24,7 +31,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   slot can never reach its neighbor. See the hue policy in the design.
 - The contrast floor now covers the foreground and color7 as well.
 
-## 0.1.0 - 2026-12-13
+## 0.1.0
 
 ### Added
 
@@ -36,7 +43,3 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   cap, and a contrast floor.
 - A Nix flake, an HTML preview gallery, and golden tests over the test images.
 - AGPL-3.0-only license.
-
-[Unreleased]: https://github.com/dpoorc/tanabe/compare/v0.1.0...HEAD
-[0.2.0]: https://github.com/dpoorc/tanabe/releases/tag/v0.2.0
-[0.1.0]: https://github.com/dpoorc/tanabe/releases/tag/v0.1.0
