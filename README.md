@@ -67,7 +67,7 @@ Prebuilt binaries for linux and macOS are on the [releases page](https://github.
 
 ```fish
 tanabe <image> [--mode dark|light] [--style vivid|tinted]
-                  [--fidelity 0..1] [--contrast-floor 1..10]
+                  [--fidelity 0..1] [--contrast-floor 1..10] [--compensate]
                   [--format json|kitty|png] [--output <file>]
 ```
 
@@ -80,10 +80,13 @@ Two styles, selected with `--style`:
 - `tinted`: lower chroma, and a tinted background.
 
 `--fidelity` is how far the image colors pull the style colors, from `0` (the
-style colors) to `1` (the image colors). The default is `0.6`.
+style colors) to `1` (the image colors). The default is `0.8`.
 `--contrast-floor` is the WCAG contrast ratio between each color and the
-background, from `1` to `10`. The default is `3`. The floor wins when the two
-cross, so a low floor follows the image and a high floor stays readable.
+background, from `1` to `10`. The default is `4.5`, the WCAG AA value for
+normal text. The floor wins when the two cross, so a low floor follows the
+image and a high floor stays readable. `--compensate` is on by default: it
+holds the chroma through a lift, so a color that meets a high floor does not
+go pale. Turn it off with `--compensate=false`.
 
 Apply the palette to kitty:
 

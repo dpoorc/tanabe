@@ -2,7 +2,7 @@
 
 ```
 tanabe <image> [--mode dark|light] [--style vivid|tinted]
-              [--fidelity 0..1] [--contrast-floor 1..10]
+              [--fidelity 0..1] [--contrast-floor 1..10] [--compensate[=false]]
               [--format json|kitty|png] [--output <file>]
 ```
 
@@ -14,8 +14,9 @@ The image is any file that the Go image packages decode: PNG, JPEG, or WebP.
 | --- | --- | --- | --- |
 | `--mode` | `dark`, `light` | `dark` | The direction of the neutral tones. |
 | `--style` | `vivid`, `tinted` | `vivid` | `vivid` is high chroma with a near neutral background. `tinted` pulls the chroma down and tints the background. |
-| `--fidelity` | `0` to `1` | `0.6` | How far the image colors pull the style colors. `0` keeps the style, `1` matches the image. |
-| `--contrast-floor` | `1` to `10` | `3` | The WCAG ratio between each color and the background. The floor wins over the fidelity. |
+| `--fidelity` | `0` to `1` | `0.8` | How far the image colors pull the style colors. `0` keeps the style, `1` matches the image. |
+| `--contrast-floor` | `1` to `10` | `4.5` | The WCAG ratio between each color and the background. `4.5` is AA normal text, `3` is large text and UI, `7` is AAA. The floor wins over the fidelity. |
+| `--compensate` | flag | on | Hold the chroma through a contrast lift, so a lifted color does not go pale. `--compensate=false` turns it off. |
 | `--format` | `json`, `kitty`, `png` | `json` | The output encoding. |
 | `--output` | a path | stdout | The destination. For `png` it is a binary file. |
 

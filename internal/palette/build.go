@@ -5,14 +5,18 @@ import (
 )
 
 // Defaults for the CLI and the tools. A zero Options is dark vivid with no
-// pull and the default contrast floor.
+// pull, no compensation, and the default contrast floor.
 const (
 	// DefaultFidelity is how far the image colors pull the style colors. The
 	// user overrides it with --fidelity.
-	DefaultFidelity = 0.6
+	DefaultFidelity = 0.8
 	// DefaultContrastFloor is the WCAG ratio between each color and the
-	// background. The user overrides it with --contrast-floor.
-	DefaultContrastFloor = 3.0
+	// background. 4.5 is AA normal text. The user overrides it with
+	// --contrast-floor.
+	DefaultContrastFloor = 4.5
+	// DefaultCompensate holds the chroma through a contrast lift. The user
+	// overrides it with --compensate=false.
+	DefaultCompensate = true
 	// minChroma keeps a chromatic slot from turning gray after a pull from a
 	// muted image.
 	minChroma = 0.06

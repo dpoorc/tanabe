@@ -124,7 +124,7 @@ func tail(b *strings.Builder) {
 function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value,f=document.getElementById('fidelity').value,l=document.getElementById('floor').value,c=document.getElementById('comp').value;
 document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s&&e.dataset.fidelity===f&&e.dataset.floor===l&&e.dataset.comp===c)?'grid':'none';});}
 document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;document.getElementById('fidelity').onchange=apply;document.getElementById('floor').onchange=apply;document.getElementById('comp').onchange=apply;
-document.getElementById('fidelity').value='0.6';apply();
+document.getElementById('fidelity').value='0.8';document.getElementById('floor').value='4.5';document.getElementById('comp').value='true';apply();
 </script></body></html>
 `)
 }

@@ -9,9 +9,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `--fidelity 0..1`: how far the image chroma and lightness pull the style
-  colors. The default is 0.6.
+  colors. The default is 0.8.
 - `--contrast-floor 1..10`: the WCAG ratio between each color and the
-  background. The default is 3. The floor wins over the fidelity.
+  background. The default is 4.5 (AA normal text). The floor wins over the
+  fidelity.
+- `--compensate`: hold the chroma through a contrast lift, so a lifted color
+  does not go pale. On by default.
 
 ### Changed
 

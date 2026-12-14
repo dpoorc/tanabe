@@ -44,6 +44,7 @@ func run(args []string) error {
 	opt := palette.Options{
 		Fidelity:      palette.DefaultFidelity,
 		ContrastFloor: palette.DefaultContrastFloor,
+		Compensate:    palette.DefaultCompensate,
 	}
 	var (
 		format    = "json"

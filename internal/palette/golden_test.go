@@ -63,6 +63,7 @@ func TestGolden(t *testing.T) {
 				Style:         "vivid",
 				Fidelity:      palette.DefaultFidelity,
 				ContrastFloor: palette.DefaultContrastFloor,
+				Compensate:    palette.DefaultCompensate,
 			})
 			gotBytes, err := render.JSON(p)
 			if err != nil {

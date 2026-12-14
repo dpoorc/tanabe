@@ -48,6 +48,7 @@ func main() {
 			Style:         e.style,
 			Fidelity:      palette.DefaultFidelity,
 			ContrastFloor: palette.DefaultContrastFloor,
+			Compensate:    palette.DefaultCompensate,
 		})
 		data, err := render.PNG(img, p, 1000)
 		if err != nil {
