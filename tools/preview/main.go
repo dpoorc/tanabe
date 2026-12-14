@@ -16,11 +16,26 @@ import (
 	"github.com/dpoorc/tanabe/internal/palette"
 )
 
-var combos = []palette.Options{
-	{Mode: "dark", Style: "vivid", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
-	{Mode: "dark", Style: "tinted", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
-	{Mode: "light", Style: "vivid", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
-	{Mode: "light", Style: "tinted", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
+// fidelities is the sweep shown for each image.
+var fidelities = []float64{0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0}
+
+var combos = buildCombos()
+
+func buildCombos() []palette.Options {
+	var out []palette.Options
+	for _, mode := range []string{"dark", "light"} {
+		for _, style := range []string{"vivid", "tinted"} {
+			for _, fid := range fidelities {
+				out = append(out, palette.Options{
+					Mode:          mode,
+					Style:         style,
+					Fidelity:      fid,
+					ContrastFloor: palette.DefaultContrastFloor,
+				})
+			}
+		}
+	}
+	return out
 }
 
 func main() {
@@ -47,7 +62,7 @@ func main() {
 		fmt.Fprintf(&b, "<div class=\"meta\">%s<br><span>%dx%d</span></div>\n", f, img.Bounds().Dx(), img.Bounds().Dy())
 		for _, opt := range combos {
 			p := palette.Build(ex, opt)
-			fmt.Fprintf(&b, "<div class=\"combo\" data-mode=\"%s\" data-style=\"%s\">\n", opt.Mode, opt.Style)
+			fmt.Fprintf(&b, "<div class=\"combo\" data-mode=\"%s\" data-style=\"%s\" data-fidelity=\"%.1f\">\n", opt.Mode, opt.Style, opt.Fidelity)
 			swatches(&b, p)
 			termMock(&b, p)
 			fmt.Fprintf(&b, "</div>\n")
@@ -79,15 +94,21 @@ h1{font-weight:600}
 </style></head><body>
 <h1>Tanabe preview</h1>
 <div id="controls">mode <select id="mode"><option>dark</option><option>light</option></select>
-style <select id="style"><option>vivid</option><option>tinted</option></select></div>
+style <select id="style"><option>vivid</option><option>tinted</option></select>
+ fidelity <select id="fidelity">`)
+	for _, f := range fidelities {
+		fmt.Fprintf(b, "<option>%.1f</option>", f)
+	}
+	b.WriteString(`</select></div>
 `)
 }
 
 func tail(b *strings.Builder) {
 	b.WriteString(`<script>
-function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value;
-document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s)?'grid':'none';});}
-document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;apply();
+function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value,f=document.getElementById('fidelity').value;
+document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s&&e.dataset.fidelity===f)?'grid':'none';});}
+document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;document.getElementById('fidelity').onchange=apply;
+document.getElementById('fidelity').value='0.6';apply();
 </script></body></html>
 `)
 }
