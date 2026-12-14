@@ -6,6 +6,8 @@
   outputs =
     { self, nixpkgs }:
     let
+      version = nixpkgs.lib.removeSuffix "\n" (builtins.readFile ./VERSION);
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -16,12 +18,13 @@
       packages = forAll (pkgs: rec {
         tanabe = pkgs.buildGoModule {
           pname = "tanabe";
-          version = "0.1.0";
+          inherit version;
           src = ./.;
           vendorHash = null;
           ldflags = [
             "-s"
             "-w"
+            "-X main.version=${version}"
           ];
           meta = {
             description = "A semantic terminal palette from an image";

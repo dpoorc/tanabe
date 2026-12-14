@@ -68,11 +68,12 @@ Prebuilt binaries for linux and macOS are on the [releases page](https://github.
 ```fish
 tanabe <image> [--mode dark|light] [--style vivid|tinted]
                   [--fidelity 0..1] [--contrast-floor 1..10] [--compensate]
-                  [--format json|kitty|png] [--output <file>]
+                  [--format json|kitty|png] [--output <file>] [--version]
 ```
 
 `--mode` is `dark` or `light`, default `dark`. `--format` is `json`, `kitty`,
 or `png`, default `json`. Without `--output`, the result goes to stdout.
+`--version` prints the build version and exits.
 
 Two styles, selected with `--style`:
 

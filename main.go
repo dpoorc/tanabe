@@ -20,6 +20,9 @@ import (
 	"github.com/dpoorc/tanabe/internal/render"
 )
 
+// version is injected at build time with -ldflags "-X main.version=...".
+var version = "dev"
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "tanabe:", err)
@@ -38,6 +41,7 @@ func usage() {
                          (default on, --compensate=false to disable)
   --format json|kitty|png (default json)
   --output <file>        (default stdout)
+  --version              print the version
 `)
 }
 
@@ -111,6 +115,9 @@ func run(args []string) error {
 			format, err = take()
 		case "--output":
 			output, err = take()
+		case "--version":
+			fmt.Println(version)
+			return nil
 		case "-h", "--help":
 			usage()
 			return nil
