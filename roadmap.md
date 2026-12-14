@@ -6,7 +6,6 @@
 - Tune the light mode and the bright variants against the real photos.
 - More outputs: Konsole, base16, Xresources.
 - `--style material`.
-- Wire Tanabe into the toybox palette hook.
 
 ## Completed
 
