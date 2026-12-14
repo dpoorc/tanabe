@@ -30,13 +30,14 @@ func main() {
 func usage() {
 	fmt.Fprint(os.Stderr, `tanabe <image> [options]
 
-  --mode   dark|light   (default dark)
-  --style  vivid|tinted (default vivid)
-  --fidelity 0..1       (default 0.6, 0 = style, 1 = image)
-  --contrast-floor 1..10 (default 3, WCAG ratio)
-  --compensate          hold chroma through a contrast lift
+  --mode   dark|light    (default dark)
+  --style  vivid|tinted  (default vivid)
+  --fidelity 0..1        (default 0.8, 0 = style, 1 = image)
+  --contrast-floor 1..10 (default 4.5, WCAG ratio)
+  --compensate           hold chroma through a contrast lift
+                         (default on, --compensate=false to disable)
   --format json|kitty|png (default json)
-  --output <file>       (default stdout)
+  --output <file>        (default stdout)
 `)
 }
 
