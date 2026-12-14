@@ -4,7 +4,7 @@ All notable changes to this project are in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.2.0 - 2026-12-14
 
 ### Added
 
@@ -38,4 +38,5 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - AGPL-3.0-only license.
 
 [Unreleased]: https://github.com/dpoorc/tanabe/compare/v0.1.0...HEAD
+[0.2.0]: https://github.com/dpoorc/tanabe/releases/tag/v0.2.0
 [0.1.0]: https://github.com/dpoorc/tanabe/releases/tag/v0.1.0
