@@ -16,8 +16,12 @@ import (
 	"github.com/dpoorc/tanabe/internal/palette"
 )
 
-// fidelities is the sweep shown for each image.
-var fidelities = []float64{0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0}
+// The sweep axes. fidelity sweeps the image pull, floor sweeps the contrast
+// floor, including 1, which is off.
+var (
+	fidelities = []float64{0, 0.5, 0.6, 0.8, 1.0}
+	floors     = []float64{1, 1.5, 2, 3, 4.5}
+)
 
 var combos = buildCombos()
 
@@ -26,12 +30,14 @@ func buildCombos() []palette.Options {
 	for _, mode := range []string{"dark", "light"} {
 		for _, style := range []string{"vivid", "tinted"} {
 			for _, fid := range fidelities {
-				out = append(out, palette.Options{
-					Mode:          mode,
-					Style:         style,
-					Fidelity:      fid,
-					ContrastFloor: palette.DefaultContrastFloor,
-				})
+				for _, fl := range floors {
+					out = append(out, palette.Options{
+						Mode:          mode,
+						Style:         style,
+						Fidelity:      fid,
+						ContrastFloor: fl,
+					})
+				}
 			}
 		}
 	}
@@ -62,8 +68,8 @@ func main() {
 		fmt.Fprintf(&b, "<div class=\"meta\">%s<br><span>%dx%d</span></div>\n", f, img.Bounds().Dx(), img.Bounds().Dy())
 		for _, opt := range combos {
 			p := palette.Build(ex, opt)
-			fmt.Fprintf(&b, "<div class=\"combo\" data-mode=\"%s\" data-style=\"%s\" data-fidelity=\"%.1f\">\n", opt.Mode, opt.Style, opt.Fidelity)
-			swatches(&b, p)
+			fmt.Fprintf(&b, "<div class=\"combo\" data-mode=\"%s\" data-style=\"%s\" data-fidelity=\"%.1f\" data-floor=\"%.1f\">\n", opt.Mode, opt.Style, opt.Fidelity, opt.ContrastFloor)
+			swatches(&b, p, opt.ContrastFloor)
 			termMock(&b, p)
 			fmt.Fprintf(&b, "</div>\n")
 		}
@@ -99,26 +105,31 @@ style <select id="style"><option>vivid</option><option>tinted</option></select>
 	for _, f := range fidelities {
 		fmt.Fprintf(b, "<option>%.1f</option>", f)
 	}
+	b.WriteString(`</select>
+ floor <select id="floor">`)
+	for _, f := range floors {
+		fmt.Fprintf(b, "<option>%.1f</option>", f)
+	}
 	b.WriteString(`</select></div>
 `)
 }
 
 func tail(b *strings.Builder) {
 	b.WriteString(`<script>
-function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value,f=document.getElementById('fidelity').value;
-document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s&&e.dataset.fidelity===f)?'grid':'none';});}
-document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;document.getElementById('fidelity').onchange=apply;
+function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value,f=document.getElementById('fidelity').value,l=document.getElementById('floor').value;
+document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s&&e.dataset.fidelity===f&&e.dataset.floor===l)?'grid':'none';});}
+document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;document.getElementById('fidelity').onchange=apply;document.getElementById('floor').onchange=apply;
 document.getElementById('fidelity').value='0.6';apply();
 </script></body></html>
 `)
 }
 
-func swatches(b *strings.Builder, p palette.Palette) {
+func swatches(b *strings.Builder, p palette.Palette, floor float64) {
 	fmt.Fprintf(b, "<div class=\"sw\">\n")
 	for i, c := range p.Colors {
 		low := ""
 		if i >= 1 && i <= 6 {
-			if color.Contrast(c, p.Background) < 3.0 {
+			if color.Contrast(c, p.Background) < floor {
 				low = " low"
 			}
 		}
