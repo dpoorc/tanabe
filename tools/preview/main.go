@@ -17,10 +17,10 @@ import (
 )
 
 var combos = []palette.Options{
-	{Mode: "dark", Style: "vivid"},
-	{Mode: "dark", Style: "tinted"},
-	{Mode: "light", Style: "vivid"},
-	{Mode: "light", Style: "tinted"},
+	{Mode: "dark", Style: "vivid", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
+	{Mode: "dark", Style: "tinted", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
+	{Mode: "light", Style: "vivid", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
+	{Mode: "light", Style: "tinted", Fidelity: palette.DefaultFidelity, ContrastFloor: palette.DefaultContrastFloor},
 }
 
 func main() {

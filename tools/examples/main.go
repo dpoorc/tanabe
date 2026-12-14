@@ -43,7 +43,12 @@ func main() {
 			panic(err)
 		}
 		img = imaging.CropRatio(img, 16, 9)
-		p := palette.Build(palette.Analyze(img), palette.Options{Mode: e.mode, Style: e.style})
+		p := palette.Build(palette.Analyze(img), palette.Options{
+			Mode:          e.mode,
+			Style:         e.style,
+			Fidelity:      palette.DefaultFidelity,
+			ContrastFloor: palette.DefaultContrastFloor,
+		})
 		data, err := render.PNG(img, p, 1000)
 		if err != nil {
 			panic(err)

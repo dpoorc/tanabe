@@ -4,12 +4,32 @@ import (
 	col "github.com/dpoorc/tanabe/internal/color"
 )
 
-// Options selects the mode and the style.
+// Defaults for the CLI and the tools. A zero Options is dark vivid with no
+// pull and the default contrast floor.
+const (
+	// DefaultFidelity is how far the image colors pull the style colors. The
+	// user overrides it with --fidelity.
+	DefaultFidelity = 0.6
+	// DefaultContrastFloor is the WCAG ratio between each color and the
+	// background. The user overrides it with --contrast-floor.
+	DefaultContrastFloor = 3.0
+	// minChroma keeps a chromatic slot from turning gray after a pull from a
+	// muted image.
+	minChroma = 0.06
+	// minFamilyFraction is the least share of the image pixels that a hue
+	// family must hold before the image color is used. A family below it is
+	// noise, so the style value holds instead.
+	minFamilyFraction = 0.001
+)
+
+// Options selects the mode, the style, and the two tunable amounts.
 type Options struct {
-	Mode   string  // "dark" or "light"
-	Style  string  // "vivid" or "tinted"
-	Chroma float64 // multiplier over the style chroma, default 1
-	Tone   float64 // multiplier over the image lightness influence, default 1
+	Mode          string  // "dark" or "light"
+	Style         string  // "vivid" or "tinted"
+	Fidelity      float64 // 0 = style colors, 1 = image colors
+	ContrastFloor float64 // WCAG contrast floor, 1 to 10
+	Chroma        float64 // multiplier over the style chroma, default 1
+	Tone          float64 // multiplier over the image lightness influence, default 1
 }
 
 // Palette is the terminal palette. Colors is color0 through color15.
@@ -36,6 +56,11 @@ func styleFor(name string) styleParams {
 }
 
 // Build turns an extraction result into a full palette.
+//
+// The hue of each chromatic slot is the canonical anchor plus the image
+// drift. The chroma and the lightness start at the style value and move
+// toward the image value by the fidelity. The contrast floor then lifts the
+// color, so the floor wins over the fidelity when the two cross.
 func Build(ex Extract, opt Options) Palette {
 	if opt.Mode == "" {
 		opt.Mode = "dark"
@@ -49,6 +74,12 @@ func Build(ex Extract, opt Options) Palette {
 	if opt.Tone == 0 {
 		opt.Tone = 1
 	}
+	fidelity := clampFloat(opt.Fidelity, 0, 1)
+	floor := opt.ContrastFloor
+	if floor <= 0 {
+		floor = DefaultContrastFloor
+	}
+	floor = clampFloat(floor, 1, 10)
 	sp := styleFor(opt.Style)
 	chroma := sp.chroma * opt.Chroma
 	dark := opt.Mode != "light"
@@ -74,7 +105,7 @@ func Build(ex Extract, opt Options) Palette {
 	}
 
 	bg := col.OklchToSRGB(col.LCh{L: bgL, C: tintC, H: tintH})
-	fg := col.OklchToSRGB(col.LCh{L: fgL, C: tintC, H: tintH})
+	fg := fitContrast(fgL, tintC, tintH, bg, dark, floor)
 
 	p := Palette{Background: bg, Foreground: fg, Cursor: fg}
 	p.Colors[0] = col.OklchToSRGB(col.LCh{L: c0L, C: tintC, H: tintH})
@@ -83,19 +114,40 @@ func Build(ex Extract, opt Options) Palette {
 	p.Colors[15] = col.OklchToSRGB(col.LCh{L: c15L})
 
 	for i := 0; i < 6; i++ {
+		L, C := baseL, chroma
+		if familyUsed(ex, i) {
+			L = lerp(L, ex.AnchorL[i], fidelity)
+			C = lerp(C, ex.AnchorC[i], fidelity)
+		}
+		if C < minChroma {
+			C = minChroma
+		}
 		h := Anchors[i].Hue + ex.Drift[i]
-		p.Colors[1+i] = fitContrast(baseL, chroma, h, bg, dark)
-		p.Colors[9+i] = fitContrast(baseL+sp.brightStep, chroma*1.08, h, bg, dark)
+		p.Colors[1+i] = fitContrast(L, C, h, bg, dark, floor)
+		p.Colors[9+i] = fitContrast(L+sp.brightStep, C*1.08, h, bg, dark, floor)
 	}
 	return p
+}
+
+// familyUsed reports whether a hue family holds enough of the image to trust
+// its mean color.
+func familyUsed(ex Extract, i int) bool {
+	if ex.Pixels <= 0 || ex.Weight[i] <= 0 {
+		return false
+	}
+	return float64(ex.Count[i])/float64(ex.Pixels) >= minFamilyFraction
+}
+
+func lerp(a, b, t float64) float64 {
+	return a + (b-a)*t
 }
 
 // fitContrast builds a color and raises its contrast against the background
 // until it reaches the floor. In dark mode it lightens, in light mode it
 // darkens.
-func fitContrast(L, C, H float64, bg col.RGB, dark bool) col.RGB {
+func fitContrast(L, C, H float64, bg col.RGB, dark bool, floor float64) col.RGB {
 	c := col.OklchToSRGB(col.LCh{L: L, C: C, H: H})
-	for i := 0; i < 40 && col.Contrast(c, bg) < 3.0; i++ {
+	for i := 0; i < 40 && col.Contrast(c, bg) < floor; i++ {
 		if dark {
 			L += 0.02
 		} else {

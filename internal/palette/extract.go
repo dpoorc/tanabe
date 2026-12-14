@@ -12,7 +12,7 @@ import (
 
 const (
 	bins          = 720
-	driftCap      = 15.0
+	driftCap      = 17.0
 	falloffSigma  = 10.0
 	seedChromaMin = 0.02
 )
@@ -26,10 +26,19 @@ type Extract struct {
 	SeedL float64
 	// SeedChroma is the mean Oklch chroma.
 	SeedChroma float64
+	// AnchorL is the weighted mean Oklab lightness of each hue family, in
+	// Anchors order. It is valid when Weight[i] is above zero.
+	AnchorL [6]float64
+	// AnchorC is the weighted mean Oklch chroma of each hue family.
+	AnchorC [6]float64
 	// Drift is the applied hue drift per anchor, in degrees, in Anchors order.
 	Drift [6]float64
 	// Weight is the total claimed weight per anchor.
 	Weight [6]float64
+	// Count is the number of chromatic pixels in each hue family.
+	Count [6]int64
+	// Pixels is the number of image pixels that the scan read.
+	Pixels int64
 }
 
 // The scale used to keep the accumulation in fixed point integers. Integer
@@ -39,6 +48,9 @@ const weightScale = 1e9
 
 type acc struct {
 	hist [bins]int64
+	lum  [bins]int64
+	chr  [bins]int64
+	cnt  [bins]int64
 	sumL int64
 	sumC int64
 	n    int64
@@ -54,8 +66,13 @@ func (a *acc) add(r, g, b uint8) {
 		bin = bins - 1
 	}
 	// Weight by the cube of the chroma, so a vivid patch outweighs a
-	// large muted area of the same hue family.
-	a.hist[bin] += int64(c.C * c.C * c.C * weightScale)
+	// large muted area of the same hue family. The lightness and the chroma
+	// ride the same weight, so the family means describe its vivid pixels.
+	w := c.C * c.C * c.C
+	a.hist[bin] += int64(w * weightScale)
+	a.lum[bin] += int64(w * c.L * weightScale)
+	a.chr[bin] += int64(w * c.C * weightScale)
+	a.cnt[bin]++
 	a.sumL += int64(c.L * 1e6)
 	a.sumC += int64(c.C * 1e6)
 	a.n++
@@ -97,6 +114,9 @@ func Analyze(img image.Image) Extract {
 	for i := range parts {
 		for j := range total.hist {
 			total.hist[j] += parts[i].hist[j]
+			total.lum[j] += parts[i].lum[j]
+			total.chr[j] += parts[i].chr[j]
+			total.cnt[j] += parts[i].cnt[j]
 		}
 		total.sumL += parts[i].sumL
 		total.sumC += parts[i].sumC
@@ -128,7 +148,8 @@ func Analyze(img image.Image) Extract {
 		ex.SeedH = -1
 	}
 
-	var ccos, csin, cw [6]float64
+	var ccos, csin, aW, aLW, aCW [6]float64
+	var aN [6]int64
 	for j, w := range total.hist {
 		if w == 0 {
 			continue
@@ -137,20 +158,28 @@ func Analyze(img image.Image) Extract {
 		ai, d := nearestAnchor(hue)
 		// A Gaussian falloff keeps the mean near the anchor. The old linear
 		// 60 degree falloff pulled red toward the orange skin and hair.
-		wf := float64(w) * math.Exp(-(d*d)/(2*falloffSigma*falloffSigma))
+		g := math.Exp(-(d * d) / (2 * falloffSigma * falloffSigma))
+		wf := float64(w) * g
 		rad := hue * math.Pi / 180
 		ccos[ai] += wf * math.Cos(rad)
 		csin[ai] += wf * math.Sin(rad)
-		cw[ai] += wf
+		aW[ai] += wf
+		aLW[ai] += float64(total.lum[j]) * g
+		aCW[ai] += float64(total.chr[j]) * g
+		aN[ai] += total.cnt[j]
 	}
 	for i := 0; i < 6; i++ {
-		ex.Weight[i] = cw[i]
-		if cw[i] == 0 {
+		ex.Weight[i] = aW[i]
+		ex.Count[i] = aN[i]
+		if aW[i] == 0 {
 			continue
 		}
+		ex.AnchorL[i] = aLW[i] / aW[i]
+		ex.AnchorC[i] = aCW[i] / aW[i]
 		mh := math.Atan2(csin[i], ccos[i]) * 180 / math.Pi
 		ex.Drift[i] = clampFloat(angSigned(mh, Anchors[i].Hue), -driftCap, driftCap)
 	}
+	ex.Pixels = total.n
 	return ex
 }
 

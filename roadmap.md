@@ -21,6 +21,9 @@
 - Golden `C³` histogram weight and a Gaussian falloff, so a vivid patch beats
   a large muted area. Red no longer drifts to orange.
 - Lower base lightness and higher chroma. Red reads as red, not salmon.
+- The image chroma and lightness pull the style colors, with `--fidelity`
+  and `--contrast-floor`. The drift cap is 17, with the nearest-anchor cell
+  as the hard bound. New defaults: fidelity 0.6, floor 3.
 - AGPL-3.0-only license.
 
 ### 2026-12-12

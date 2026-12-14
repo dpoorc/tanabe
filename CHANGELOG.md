@@ -6,6 +6,21 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- `--fidelity 0..1`: how far the image chroma and lightness pull the style
+  colors. The default is 0.6.
+- `--contrast-floor 1..10`: the WCAG ratio between each color and the
+  background. The default is 3. The floor wins over the fidelity.
+
+### Changed
+
+- The chroma and the lightness of each chromatic slot now come from the image
+  hue family, with the pull above. Before, only the hue came from the image.
+- The drift cap is 17 degrees. The nearest-anchor cell is the hard bound, so a
+  slot can never reach its neighbor. See the hue policy in the design.
+- The contrast floor now covers the foreground and color7 as well.
+
 ## 0.1.0 - 2026-12-13
 
 ### Added

@@ -19,9 +19,11 @@ must be readable.
 
 - G1. Keep the canonical hue for each ANSI slot. color1 is red, color2 is
   green, color3 is yellow, color4 is blue, color5 is magenta, color6 is cyan.
-- G2. Derive the shades from the image. The chroma, the lightness, and the
-  neutrals (background and foreground) come from the image.
-- G3. Enforce a contrast floor. Text must be readable on the background.
+- G2. Derive the shades from the image, with a tunable pull. The chroma and
+  the lightness of each hue family come from the image, moved toward the style
+  value by the fidelity. The neutrals come from the image lightness.
+- G3. Enforce a contrast floor. Text must be readable on the background. The
+  floor is tunable, and it wins over the fidelity when the two cross.
 - G4. Be fast. A new palette must add little time to a wallpaper change.
 - G5. Be deterministic. The same image gives the same palette.
 - G6. Ship as one compiled binary. No runtime interpreter, no shell-out to
@@ -60,37 +62,52 @@ Encodings:
    tone. Dark mode keeps a dark background.
 4. Build the six anchors. For each anchor, set the hue to the canonical value,
    with a small allowed drift taken from the image. Set the chroma and the
-   lightness to match the image.
+   lightness to the weighted mean of the image pixels in that hue family,
+   moved from the style value toward the image value by the fidelity. A family
+   with too few pixels keeps the style value.
 5. Build color0 and color7, the black and white neutrals, and color8 through
    color15, the brights, by tone steps.
 6. Enforce contrast. Adjust the lightness until each color meets the contrast
-   floor against the background, and the foreground meets it too.
+   floor against the background, and the foreground and color7 meet it too.
+   The floor wins over the fidelity.
 
 ## Hue policy
 
-Anchors in degrees, in the HSV hue circle:
+The anchors are the canonical terminal colors, in Oklch hue, in color1..color6
+order:
 
-| Slot | Name | Anchor |
-| --- | --- | --- |
-| color1 | red | 0 |
-| color2 | green | 120 |
-| color3 | yellow | 60 |
-| color4 | blue | 240 |
-| color5 | magenta | 300 |
-| color6 | cyan | 180 |
+| Slot | Name | Anchor | Nearest half gap |
+| --- | --- | --- | --- |
+| color1 | red | 29.2 | 31.3 |
+| color2 | green | 142.0 | 16.65 |
+| color3 | yellow | 108.7 | 16.65 |
+| color4 | blue | 252.1 | 28.65 |
+| color5 | magenta | 326.6 | 31.3 |
+| color6 | cyan | 194.8 | 26.4 |
 
-The drift window is a decision for grilling. The rule is: a hue may move toward
-a neighbor hue, but it must not cross into the neighbor, and the slot order
-never changes.
+The drift cap is 17 degrees. The hard bound is not the cap but the
+nearest-anchor cell. Each pixel joins the family of the nearest anchor, so a
+family only holds hues between the two midpoints to its neighbors. A weighted
+mean of hues inside a sub-180 degree arc stays inside that arc. Every cell
+spans less than 180 degrees, so the drift can never leave the cell. The slot
+order never changes, and no slot reaches a neighbor.
 
-## Interface, draft
+The two bounds compose as `min(17, half gap)`. For yellow and green the cell is
+the tighter bound, at 16.65. For the other four the cap is the tighter bound.
+
+`driftCap` and the assignment boundary must use the same `nearestAnchor`. If
+they diverge, the guarantee is lost.
+
+## Interface
 
 ```
-tanabe image <path> --mode dark --format kitty --output <file>
-tanabe image <path> --mode dark --format json
+tanabe <image> [--mode dark|light] [--style vivid|tinted]
+              [--fidelity 0..1] [--contrast-floor 1..10]
+              [--format json|kitty|png] [--output <file>]
 ```
 
-On a decode error, exit non-zero and write no output.
+On a decode error, exit non-zero and write no output. A flag value outside its
+range is an error.
 
 ## Performance budget
 
@@ -100,8 +117,10 @@ On a decode error, exit non-zero and write no output.
 
 ## Testing
 
-- Hue lock. Assert that each slot hue stays inside its window, for a set of
-  images with different dominant hues.
+- Hue lock. Assert that each slot hue stays inside its cell, the half gap to
+  the nearest anchor, for a set of images with different dominant hues.
+- Fidelity. Assert that a full pull moves a family color toward the image
+  color, and that the contrast floor wins when the two cross.
 - Contrast. Assert that every color meets the floor against the background.
 - Golden files. Commit sample images and their expected palettes.
 - Integration. A script that renders the kitty include and checks the keys.
@@ -114,13 +133,7 @@ differ from the GUI palette.
 
 ## Open questions
 
-- Language. Rust, Go, or C. Rust is the proposal: the `image` and `palette`
-  crates, one binary, good speed. Go compiles fast and has a standard image
-  package. C is fastest and the most work.
-- Extraction method. k-means against a histogram against the HCT quantizer.
-- Contrast metric and floor. WCAG 4.5 to 1, or a lower terminal floor.
 - Light mode. How to derive it from the same image.
-- Hue drift window size.
 - Seed choice for images with several prominent hues.
 - Flags against a config file.
 - Bright variants. Fixed tone steps, or relative to the seed.

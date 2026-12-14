@@ -37,10 +37,11 @@ matugen, wallust, and the rest of the existing palette-generators - that I looke
 ## How
 
 Tanabe scans the image and builds a chroma-weighted hue histogram in Oklch.
-For each of the six chromatic ANSI anchors it asks one question: which image
-hues sit near this anchor, and how far do they pull it? The pull is capped, so
-red stays red. The background and foreground come from the image lightness,
-and every color meets a contrast floor.
+For each of the six chromatic ANSI anchors it asks two questions: which image
+hues sit near this anchor, and how far do they pull it? The hue pull is capped,
+so red stays red. The chroma and the lightness of the family then pull the
+style color, by `--fidelity`. The background and the foreground come from the
+image lightness, and every color meets `--contrast-floor`.
 On a black or grey image the six anchors stay canonical, so you get the classic vivid palette.
 
 
@@ -66,6 +67,7 @@ Prebuilt binaries for linux and macOS are on the [releases page](https://github.
 
 ```fish
 tanabe <image> [--mode dark|light] [--style vivid|tinted]
+                  [--fidelity 0..1] [--contrast-floor 1..10]
                   [--format json|kitty|png] [--output <file>]
 ```
 
@@ -76,6 +78,12 @@ Two styles, selected with `--style`:
 
 - `vivid` (default): high chroma, near-neutral background.
 - `tinted`: lower chroma, and a tinted background.
+
+`--fidelity` is how far the image colors pull the style colors, from `0` (the
+style colors) to `1` (the image colors). The default is `0.6`.
+`--contrast-floor` is the WCAG contrast ratio between each color and the
+background, from `1` to `10`. The default is `3`. The floor wins when the two
+cross, so a low floor follows the image and a high floor stays readable.
 
 Apply the palette to kitty:
 

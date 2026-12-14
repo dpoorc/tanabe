@@ -58,7 +58,12 @@ func TestGolden(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			p := palette.Build(palette.Analyze(img), palette.Options{Mode: "dark", Style: "vivid"})
+			p := palette.Build(palette.Analyze(img), palette.Options{
+				Mode:          "dark",
+				Style:         "vivid",
+				Fidelity:      palette.DefaultFidelity,
+				ContrastFloor: palette.DefaultContrastFloor,
+			})
 			gotBytes, err := render.JSON(p)
 			if err != nil {
 				t.Fatal(err)

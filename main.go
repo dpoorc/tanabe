@@ -3,6 +3,7 @@
 // Usage:
 //
 //	tanabe <image> [--mode dark|light] [--style vivid|tinted]
+//	              [--fidelity 0..1] [--contrast-floor 1..10]
 //	              [--format json|kitty|png] [--output <file>]
 package main
 
@@ -12,6 +13,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/dpoorc/tanabe/internal/palette"
@@ -30,14 +32,19 @@ func usage() {
 
   --mode   dark|light   (default dark)
   --style  vivid|tinted (default vivid)
+  --fidelity 0..1       (default 0.6, 0 = style, 1 = image)
+  --contrast-floor 1..10 (default 3, WCAG ratio)
   --format json|kitty|png (default json)
   --output <file>       (default stdout)
 `)
 }
 
 func run(args []string) error {
+	opt := palette.Options{
+		Fidelity:      palette.DefaultFidelity,
+		ContrastFloor: palette.DefaultContrastFloor,
+	}
 	var (
-		opt       palette.Options
 		format    = "json"
 		output    string
 		imagePath string
@@ -61,6 +68,32 @@ func run(args []string) error {
 			opt.Mode, err = take()
 		case "--style":
 			opt.Style, err = take()
+		case "--fidelity":
+			var s string
+			s, err = take()
+			if err == nil {
+				var v float64
+				if v, err = strconv.ParseFloat(s, 64); err == nil {
+					if v < 0 || v > 1 {
+						err = fmt.Errorf("--fidelity must be between 0 and 1")
+					} else {
+						opt.Fidelity = v
+					}
+				}
+			}
+		case "--contrast-floor":
+			var s string
+			s, err = take()
+			if err == nil {
+				var v float64
+				if v, err = strconv.ParseFloat(s, 64); err == nil {
+					if v < 1 || v > 10 {
+						err = fmt.Errorf("--contrast-floor must be between 1 and 10")
+					} else {
+						opt.ContrastFloor = v
+					}
+				}
+			}
 		case "--format":
 			format, err = take()
 		case "--output":
