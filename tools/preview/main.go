@@ -20,7 +20,8 @@ import (
 // floor, including 1, which is off.
 var (
 	fidelities = []float64{0, 0.5, 0.6, 0.8, 1.0}
-	floors     = []float64{1, 1.5, 2, 3, 4.5}
+	floors     = []float64{1, 2, 3, 4.5}
+	comps      = []bool{false, true}
 )
 
 var combos = buildCombos()
@@ -31,12 +32,15 @@ func buildCombos() []palette.Options {
 		for _, style := range []string{"vivid", "tinted"} {
 			for _, fid := range fidelities {
 				for _, fl := range floors {
-					out = append(out, palette.Options{
-						Mode:          mode,
-						Style:         style,
-						Fidelity:      fid,
-						ContrastFloor: fl,
-					})
+					for _, comp := range comps {
+						out = append(out, palette.Options{
+							Mode:          mode,
+							Style:         style,
+							Fidelity:      fid,
+							ContrastFloor: fl,
+							Compensate:    comp,
+						})
+					}
 				}
 			}
 		}
@@ -68,7 +72,7 @@ func main() {
 		fmt.Fprintf(&b, "<div class=\"meta\">%s<br><span>%dx%d</span></div>\n", f, img.Bounds().Dx(), img.Bounds().Dy())
 		for _, opt := range combos {
 			p := palette.Build(ex, opt)
-			fmt.Fprintf(&b, "<div class=\"combo\" data-mode=\"%s\" data-style=\"%s\" data-fidelity=\"%.1f\" data-floor=\"%.1f\">\n", opt.Mode, opt.Style, opt.Fidelity, opt.ContrastFloor)
+			fmt.Fprintf(&b, "<div class=\"combo\" data-mode=\"%s\" data-style=\"%s\" data-fidelity=\"%.1f\" data-floor=\"%.1f\" data-comp=\"%t\">\n", opt.Mode, opt.Style, opt.Fidelity, opt.ContrastFloor, opt.Compensate)
 			swatches(&b, p, opt.ContrastFloor)
 			termMock(&b, p)
 			fmt.Fprintf(&b, "</div>\n")
@@ -110,15 +114,16 @@ style <select id="style"><option>vivid</option><option>tinted</option></select>
 	for _, f := range floors {
 		fmt.Fprintf(b, "<option>%.1f</option>", f)
 	}
-	b.WriteString(`</select></div>
+	b.WriteString(`</select>
+ compensate <select id="comp"><option value="false">off</option><option value="true">on</option></select></div>
 `)
 }
 
 func tail(b *strings.Builder) {
 	b.WriteString(`<script>
-function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value,f=document.getElementById('fidelity').value,l=document.getElementById('floor').value;
-document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s&&e.dataset.fidelity===f&&e.dataset.floor===l)?'grid':'none';});}
-document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;document.getElementById('fidelity').onchange=apply;document.getElementById('floor').onchange=apply;
+function apply(){const m=document.getElementById('mode').value,s=document.getElementById('style').value,f=document.getElementById('fidelity').value,l=document.getElementById('floor').value,c=document.getElementById('comp').value;
+document.querySelectorAll('.combo').forEach(e=>{e.style.display=(e.dataset.mode===m&&e.dataset.style===s&&e.dataset.fidelity===f&&e.dataset.floor===l&&e.dataset.comp===c)?'grid':'none';});}
+document.getElementById('mode').onchange=apply;document.getElementById('style').onchange=apply;document.getElementById('fidelity').onchange=apply;document.getElementById('floor').onchange=apply;document.getElementById('comp').onchange=apply;
 document.getElementById('fidelity').value='0.6';apply();
 </script></body></html>
 `)

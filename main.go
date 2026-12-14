@@ -3,7 +3,7 @@
 // Usage:
 //
 //	tanabe <image> [--mode dark|light] [--style vivid|tinted]
-//	              [--fidelity 0..1] [--contrast-floor 1..10]
+//	              [--fidelity 0..1] [--contrast-floor 1..10] [--compensate]
 //	              [--format json|kitty|png] [--output <file>]
 package main
 
@@ -34,6 +34,7 @@ func usage() {
   --style  vivid|tinted (default vivid)
   --fidelity 0..1       (default 0.6, 0 = style, 1 = image)
   --contrast-floor 1..10 (default 3, WCAG ratio)
+  --compensate          hold chroma through a contrast lift
   --format json|kitty|png (default json)
   --output <file>       (default stdout)
 `)
@@ -92,6 +93,16 @@ func run(args []string) error {
 					} else {
 						opt.ContrastFloor = v
 					}
+				}
+			}
+		case "--compensate":
+			opt.Compensate = true
+			if hasVal {
+				var v bool
+				if v, err = strconv.ParseBool(val); err != nil {
+					err = fmt.Errorf("--compensate must be true or false")
+				} else {
+					opt.Compensate = v
 				}
 			}
 		case "--format":

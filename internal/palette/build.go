@@ -28,6 +28,7 @@ type Options struct {
 	Style         string  // "vivid" or "tinted"
 	Fidelity      float64 // 0 = style colors, 1 = image colors
 	ContrastFloor float64 // WCAG contrast floor, 1 to 10
+	Compensate    bool    // hold the chroma through a contrast lift
 	Chroma        float64 // multiplier over the style chroma, default 1
 	Tone          float64 // multiplier over the image lightness influence, default 1
 }
@@ -105,7 +106,7 @@ func Build(ex Extract, opt Options) Palette {
 	}
 
 	bg := col.OklchToSRGB(col.LCh{L: bgL, C: tintC, H: tintH})
-	fg := fitContrast(fgL, tintC, tintH, bg, dark, floor)
+	fg := fitContrast(fgL, tintC, tintH, bg, dark, floor, opt.Compensate)
 
 	p := Palette{Background: bg, Foreground: fg, Cursor: fg}
 	p.Colors[0] = col.OklchToSRGB(col.LCh{L: c0L, C: tintC, H: tintH})
@@ -123,8 +124,8 @@ func Build(ex Extract, opt Options) Palette {
 			C = minChroma
 		}
 		h := Anchors[i].Hue + ex.Drift[i]
-		p.Colors[1+i] = fitContrast(L, C, h, bg, dark, floor)
-		p.Colors[9+i] = fitContrast(L+sp.brightStep, C*1.08, h, bg, dark, floor)
+		p.Colors[1+i] = fitContrast(L, C, h, bg, dark, floor, opt.Compensate)
+		p.Colors[9+i] = fitContrast(L+sp.brightStep, C*1.08, h, bg, dark, floor, opt.Compensate)
 	}
 	return p
 }
@@ -145,7 +146,10 @@ func lerp(a, b, t float64) float64 {
 // fitContrast builds a color and raises its contrast against the background
 // until it reaches the floor. In dark mode it lightens, in light mode it
 // darkens.
-func fitContrast(L, C, H float64, bg col.RGB, dark bool, floor float64) col.RGB {
+// When comp is set, the chroma follows the lightness, so a lifted color holds
+// its apparent saturation instead of going pale.
+func fitContrast(L, C, H float64, bg col.RGB, dark bool, floor float64, comp bool) col.RGB {
+	l0 := L
 	c := col.OklchToSRGB(col.LCh{L: L, C: C, H: H})
 	for i := 0; i < 40 && col.Contrast(c, bg) < floor; i++ {
 		if dark {
@@ -154,7 +158,11 @@ func fitContrast(L, C, H float64, bg col.RGB, dark bool, floor float64) col.RGB 
 			L -= 0.02
 		}
 		L = clampFloat(L, 0.03, 0.98)
-		c = col.OklchToSRGB(col.LCh{L: L, C: C, H: H})
+		cc := C
+		if comp && l0 > 0.01 {
+			cc = C * (L / l0)
+		}
+		c = col.OklchToSRGB(col.LCh{L: L, C: cc, H: H})
 	}
 	return c
 }
